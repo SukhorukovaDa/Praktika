@@ -1,170 +1,105 @@
-// ============================================================
-//  РџСЂРѕСЃС‚РѕР№ РіСЂР°С„РёС‡РµСЃРєРёР№ РєР°Р»СЊРєСѓР»СЏС‚РѕСЂ РЅР° Dear ImGui + GLFW
-//  РЎС‚СЂСѓРєС‚СѓСЂР° РїСЂРѕРµРєС‚Р°: CMakeLists.txt + main.cpp
-//  Р‘РёР±Р»РёРѕС‚РµРєРё СЃРєР°С‡РёРІР°СЋС‚СЃСЏ Р°РІС‚РѕРјР°С‚РёС‡РµСЃРєРё С‡РµСЂРµР· FetchContent.
-// ============================================================
+#include <iostream>
+#include <string>
 
-#include "imgui.h"
-#include "backends/imgui_impl_glfw.h"
-#include "backends/imgui_impl_opengl3.h"
+using namespace std;
 
-#include <GLFW/glfw3.h>
+// Структура предметной области (Вариант 5 Пациенты)
+struct Patient {
+    string fullName;        // ФИО
+    int policyNumber;       // номер полиса
+    double temperature;     // температура
+    bool needsHospital;     // требуется госпитализация
+};
 
-#include <cmath>
-#include <cstdio>
+// Структура узла односвязного списка
+struct Node {
+    Patient data;           // полезные данные
+    Node* next;             // указатель на следующий узел
+};
+//Добавление элемента в начало списка
+void pushFront(Node*& head, Patient newPatient) {
+    Node* newNode = new Node{ newPatient, head };
+    head = newNode;
+}
 
-// Р¤РёРєСЃРёСЂРѕРІР°РЅРЅС‹Р№ СЂР°Р·РјРµСЂ РѕРєРЅР° РїСЂРёР»РѕР¶РµРЅРёСЏ (РїРѕР»СЊР·РѕРІР°С‚РµР»СЊ РЅРµ РјРѕР¶РµС‚ РµРіРѕ РјРµРЅСЏС‚СЊ)
-static const int WINDOW_WIDTH  = 480;
-static const int WINDOW_HEIGHT = 260;
-
-int main()
-{
-    // ---------- РРЅРёС†РёР°Р»РёР·Р°С†РёСЏ GLFW ----------
-    if (!glfwInit())
-        return 1;
-
-    // OpenGL 3.3 Core вЂ” РїСЂРѕС„РёР»СЊ, РїРѕРґРґРµСЂР¶РёРІР°РµРјС‹Р№ Р±СЌРєРµРЅРґРѕРј imgui_impl_opengl3
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
-    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-    glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
-
-    // РћРєРЅРѕ С„РёРєСЃРёСЂРѕРІР°РЅРЅРѕРіРѕ СЂР°Р·РјРµСЂР°: Р±РµР· С„Р»Р°РіР° GLFW_RESIZABLE РѕРЅРѕ РЅРµ СЂРµСЃР°Р№Р·РёС‚СЃСЏ
-    GLFWwindow* window = glfwCreateWindow(WINDOW_WIDTH, WINDOW_HEIGHT,
-                                          "РљР°Р»СЊРєСѓР»СЏС‚РѕСЂ ImGui", nullptr, nullptr);
-    if (!window)
-    {
-        glfwTerminate();
-        return 1;
+//Вывод всего списка на экран
+void printList(const Node* head) {
+    if (head == nullptr) {
+        cout << "Нету списков пациента" << endl;
+        return;
     }
 
-    glfwMakeContextCurrent(window);
-    glfwSwapInterval(1); // РІРµСЂС‚РёРєР°Р»СЊРЅР°СЏ СЃРёРЅС…СЂРѕРЅРёР·Р°С†РёСЏ
+    const Node* current = head;
+    int index = 1;
 
-    // ---------- РРЅРёС†РёР°Р»РёР·Р°С†РёСЏ Dear ImGui ----------
-    IMGUI_CHECKVERSION();
-    ImGui::CreateContext();
-    ImGuiIO& io = ImGui::GetIO();
-    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard; // СѓРїСЂР°РІР»РµРЅРёРµ СЃ РєР»Р°РІРёР°С‚СѓСЂС‹
-    ImGui::StyleColorsDark();
+    cout << " Список всех пациентов " << endl;
+    while (current != nullptr) {
+        cout << index << ". ФИО: " << current->data.fullName
+             << " | Полис: " << current->data.policyNumber
+             << " | Температура: " << current->data.temperature << " °C"
+             << " | Госпитализация: " << (current->data.needsHospital ? "Да" : "Нет") << endl;
+        current = current->next;
+        index++;
+    }
+    cout << " \n " << endl;
+}
 
-    // Р”РѕРїРѕР»РЅРёС‚РµР»СЊРЅС‹Р№ РєСЂСѓРїРЅС‹Р№ С€СЂРёС„С‚ РґР»СЏ РІС‹РІРѕРґР° СЂРµР·СѓР»СЊС‚Р°С‚Р°.
-    ImFontConfig cfg;
-    cfg.SizePixels = 32.0f;                  // СЂР°Р·РјРµСЂ РєСЂСѓРїРЅРѕРіРѕ С€СЂРёС„С‚Р° РІ РїРёРєСЃРµР»СЏС…
-    ImFont* bigFont = io.Fonts->AddFontDefault(&cfg);
-    if (!bigFont) bigFont = io.Fonts->Fonts[0]; // СЃС‚СЂР°С…РѕРІРєР°: РёСЃРїРѕР»СЊР·СѓРµРј СЃС‚Р°РЅРґР°СЂС‚РЅС‹Р№
-
-    ImGui_ImplGlfw_InitForOpenGL(window, true);
-    ImGui_ImplOpenGL3_Init("#version 330");
-
-    // ---------- РЎРѕСЃС‚РѕСЏРЅРёРµ РєР°Р»СЊРєСѓР»СЏС‚РѕСЂР° ----------
-    float a = 0.0f;          // "Р§РёСЃР»Рѕ Рђ"
-    float b = 0.0f;          // "Р§РёСЃР»Рѕ Р‘"
-    float result = 0.0f;     // СЂРµР·СѓР»СЊС‚Р°С‚ РїРѕСЃР»РµРґРЅРµР№ РѕРїРµСЂР°С†РёРё
-    bool  hasResult = false; // Р±С‹Р»Р° Р»Рё РІС‹РїРѕР»РЅРµРЅР° С…РѕС‚СЏ Р±С‹ РѕРґРЅР° РѕРїРµСЂР°С†РёСЏ
-    bool  divByZero = false; // С„Р»Р°Рі РѕС€РёР±РєРё "РґРµР»РµРЅРёРµ РЅР° РЅРѕР»СЊ"
-
-    char resultBuf[64] = ""; // СЃС‚СЂРѕРєРѕРІРѕРµ РїСЂРµРґСЃС‚Р°РІР»РµРЅРёРµ СЂРµР·СѓР»СЊС‚Р°С‚Р°
-
-    // ---------- Р“Р»Р°РІРЅС‹Р№ С†РёРєР» ----------
-    while (!glfwWindowShouldClose(window))
-    {
-        glfwPollEvents();
-
-        ImGui_ImplOpenGL3_NewFrame();
-        ImGui_ImplGlfw_NewFrame();
-        ImGui::NewFrame();
-
-        // Р•РґРёРЅСЃС‚РІРµРЅРЅРѕРµ РѕРєРЅРѕ РїСЂРёР»РѕР¶РµРЅРёСЏ вЂ” РЅР° РІСЃСЋ РєР»РёРµРЅС‚СЃРєСѓСЋ РѕР±Р»Р°СЃС‚СЊ,
-        // Р±РµР· Р·Р°РіРѕР»РѕРІРєР°, СЂР°РјРѕРє Рё РІРѕР·РјРѕР¶РЅРѕСЃС‚Рё РёР·РјРµРЅРµРЅРёСЏ СЂР°Р·РјРµСЂР°.
-        ImGui::SetNextWindowPos(ImVec2(0, 0));
-        ImGui::SetNextWindowSize(ImVec2((float)WINDOW_WIDTH, (float)WINDOW_HEIGHT));
-        ImGuiWindowFlags window_flags =
-            ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
-            ImGuiWindowFlags_NoMove    | ImGuiWindowFlags_NoCollapse |
-            ImGuiWindowFlags_NoBringToFrontOnFocus;
-        ImGui::Begin("Calculator", nullptr, window_flags);
-
-        // --- Р”РІР° С‡РёСЃР»РѕРІС‹С… РїРѕР»СЏ РІРІРѕРґР° ---
-        ImGui::InputFloat("Р§РёСЃР»Рѕ Рђ", &a, 0.0f, 0.0f, "%.3f");
-        ImGui::InputFloat("Р§РёСЃР»Рѕ Р‘", &b, 0.0f, 0.0f, "%.3f");
-
-        ImGui::Spacing();
-
-        // --- Р§РµС‚С‹СЂРµ РєРЅРѕРїРєРё РІ СЂСЏРґ ---
-        auto calcResult = [&](char op)
-        {
-            divByZero = false;
-            switch (op)
-            {
-                case '+': result = a + b; break;
-                case '-': result = a - b; break;
-                case '*': result = a * b; break;
-                case '/':
-                    if (std::fabs(b) < 1e-9f)
-                        divByZero = true;   // РїСЂРѕРІРµСЂРєР° РЅР° РґРµР»РµРЅРёРµ РЅР° РЅРѕР»СЊ
-                    else
-                        result = a / b;
-                    break;
-            }
-            hasResult = true;
-        };
-
-        if (ImGui::Button("+", ImVec2(90, 40))) calcResult('+');
-        ImGui::SameLine();
-        if (ImGui::Button("-", ImVec2(90, 40))) calcResult('-');
-        ImGui::SameLine();
-        if (ImGui::Button("*", ImVec2(90, 40))) calcResult('*');
-        ImGui::SameLine();
-        if (ImGui::Button("/", ImVec2(90, 40))) calcResult('/');
-
-        // --- Р’С‹РІРѕРґ СЂРµР·СѓР»СЊС‚Р°С‚Р° ---
-        ImGui::Spacing();
-        ImGui::Separator();
-        ImGui::Spacing();
-
-        if (divByZero)
-        {
-            // РћС€РёР±РєР° вЂ” РєСЂСѓРїРЅС‹Рј РєСЂР°СЃРЅС‹Рј С‚РµРєСЃС‚РѕРј
-            ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.25f, 0.25f, 1.0f));
-            ImGui::PushFont(bigFont);
-            ImGui::TextUnformatted("РћС€РёР±РєР°: РґРµР»РµРЅРёРµ РЅР° РЅРѕР»СЊ!");
-            ImGui::PopFont();
-            ImGui::PopStyleColor();
-        }
-        else if (hasResult)
-        {
-            std::snprintf(resultBuf, sizeof(resultBuf), "%g", (double)result);
-            ImGui::PushFont(bigFont);
-            ImGui::Text("Р РµР·СѓР»СЊС‚Р°С‚: %s", resultBuf);
-            ImGui::PopFont();
-        }
-        else
-        {
-            ImGui::TextDisabled("Р’РІРµРґРёС‚Рµ С‡РёСЃР»Р° Рё РІС‹Р±РµСЂРёС‚Рµ РѕРїРµСЂР°С†РёСЋ");
-        }
-
-        ImGui::End();
-
-        // ---------- РћС‚СЂРёСЃРѕРІРєР° ----------
-        ImGui::Render();
-        int displayW, displayH;
-        glfwGetFramebufferSize(window, &displayW, &displayH);
-        glViewport(0, 0, displayW, displayH);
-        glClearColor(0.10f, 0.10f, 0.12f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT);
-        ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
-
-        glfwSwapBuffers(window);
+// Вывести список пациентов для госпитализации и посчитать их количество
+void printHospitalizedPatients(const Node* head) {
+    if (head == nullptr) {
+        cout << "Список пуст" << endl;
+        return;
     }
 
-    // ---------- Р—Р°РІРµСЂС€РµРЅРёРµ ----------
-    ImGui_ImplOpenGL3_Shutdown();
-    ImGui_ImplGlfw_Shutdown();
-    ImGui::DestroyContext();
+    const Node* current = head;
+    int count = 0;
 
-    glfwDestroyWindow(window);
-    glfwTerminate();
+    cout << " Пациенты, которым требуется госпитализация в морг" << endl;
+    while (current != nullptr) {
+        if (current->data.needsHospital) {
+            count++;
+            cout << count << ". " << current->data.fullName
+                 << " (Полис: " << current->data.policyNumber
+                 << ", Температура: " << current->data.temperature << " °C)" << endl;
+        }
+        current = current->next;
+    }
+
+    if (count == 0) {
+        cout << "Пациентов, требующих госпитализации, нет." << endl;
+    }
+    cout << "Всего требуется госпитализировать в морг: " << count << " чел.\n" << endl;
+}
+
+//Полное освобождение динамической памяти
+void deleteList(Node*& head) {
+    while (head != nullptr) {
+        Node* temp = head;  // запоминаем текущий узел
+        head = head->next;  // сдвигаем голову на следующий
+        delete temp;        // освобождаем память
+    }
+}
+int main() {
+    setlocale(LC_ALL, "rus");
+
+    Node* head = nullptr; // изначально список пуст
+
+    // Заполняем список 5 элементами
+    pushFront(head, { "Чехов Антон Павлович", 102938, 36.6, false });
+    pushFront(head, { "Лермантов Михаил Юрьевич", 482910, 39.2, true });
+    pushFront(head, { "Пушкин Александр Сергеевич", 739104, 37.1, false });
+    pushFront(head, { "Достоевский Федор Михайлович", 561029, 38.8, true });
+    pushFront(head, { "Толстой Лев Николаевич", 918273, 40.1, true });
+
+    // Вывод всего списка
+    printList(head);
+
+
+    // Выполнение индивидуального задания
+    printHospitalizedPatients(head);
+
+    // Обязательная очистка памяти
+    deleteList(head);
 
     return 0;
 }
