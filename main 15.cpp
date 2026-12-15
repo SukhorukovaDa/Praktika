@@ -7,13 +7,13 @@ using namespace std;
 int main() {
     setlocale(LC_ALL, "Russian");
     int n;
-    cout << "Ðàçìåð: ";
+    cout << "ÃÃ Ã§Ã¬Ã¥Ã°: ";
     cin >> n;
 
     if (n < 8) return 1;
 
     vector<int> v(n);
-    cout << "Ýëåìåíòû: ";
+    cout << "ÃÃ«Ã¥Ã¬Ã¥Ã­Ã²Ã»: ";
     for (auto it = v.begin(); it != v.end(); ++it) cin >> *it;
 
     for (auto rit = v.rbegin(); rit != v.rend(); ++rit) {
@@ -23,7 +23,7 @@ int main() {
         }
     }
 
-    cout << "Ðåçóëüòàò: ";
+    cout << "ÃÃ¥Ã§Ã³Ã«Ã¼Ã²Ã Ã²: ";
     for (auto cit = v.cbegin(); cit != v.cend(); ++cit) cout << *cit << " ";
     return 0;
 }
